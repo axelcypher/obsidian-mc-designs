@@ -1,0 +1,50 @@
+# Erfundenes Beispiel für Tests und Bilder: kleiner Bahnhof mit Loren-Entlader und Wärterhütte.
+# Koordinaten lokal: x Osten (Kachelrichtung), +z Süden, y oben; 0 0 0 = Trichter unter dem ersten Gleis.
+plan:
+  project: Bahnhof Beispiel
+  minecraft: "26.2"
+  anchor: 0 0 0 = Trichter unter dem ersten Gleis
+  status: Entwurf
+materials[3]{role,block}:
+  boden,stone_bricks
+  wand,oak_planks
+  dach,spruce_stairs
+modules[3]{id,pitch_x,footprint_xyz,purpose,base}:
+  entlader,1,1x3x3,Trichter unter dem Gleis zieht aus der Trichterlore in die Kiste,""
+  entlader-ende,1,1x3x3,Abschluss wie entlader mit Prellbock,entlader
+  huette,0,5x5x5,Wärterhütte neben dem Gleis,""
+entlader_steps[8]{phase,seq,op,a,b,block,note,name}:
+  1,1,fill,0 -1 -1,0 -1 1,stone_bricks,Fundament,""
+  1,2,set,0 0 0,,hopper[facing=south;enabled=true],zieht aus der Lore,""
+  1,3,set,0 0 1,,chest[facing=north;type=single],Sammelkiste,""
+  1,4,set,0 0 -1,,stone_bricks,Bahndamm,""
+  2,1,set,0 1 0,,rail[shape=east_west],Gleis über dem Trichter,""
+  2,2,set,0 1 -1,,air,frei halten für die Lore,""
+  2,3,set-slot,0 0 1,,leer,"",""
+  2,4,entity,0 1 0,,hopper_minecart,Lore zum Testen,Lore
+entlader_ende_delta[2]{phase,seq,op,a,b,block,note,name}:
+  2,1,set,0 1 0,,stone_brick_wall,Prellbock statt Gleis,Gleisende
+  2,5,set,0 1 1,,lantern,Licht über der Kiste,""
+huette_steps[22]{phase,seq,op,a,b,block,note,name}:
+  1,1,fill,0 -1 3,4 -1 7,stone_bricks,Boden,""
+  1,2,fill,0 0 3,4 2 3,oak_planks,Nordwand,""
+  1,3,fill,0 0 7,4 2 7,oak_planks,Südwand,""
+  1,4,fill,0 0 4,0 2 6,oak_planks,Westwand,""
+  1,5,fill,4 0 4,4 2 6,oak_planks,Ostwand,""
+  1,6,fill,0 0 3,0 2 3,oak_log[axis=y],Eckpfosten,""
+  1,7,fill,4 0 3,4 2 3,oak_log[axis=y],"",""
+  1,8,fill,0 0 7,0 2 7,oak_log[axis=y],"",""
+  1,9,fill,4 0 7,4 2 7,oak_log[axis=y],"",""
+  1,10,set,2 0 7,,oak_door[facing=south;half=lower],Tür zum Gleis,Eingang
+  1,11,set,2 1 7,,oak_door[facing=south;half=upper],"",""
+  2,1,set,0 1 5,,glass_pane[north=true;south=true],Fenster West,""
+  2,2,set,4 1 5,,glass_pane[north=true;south=true],Fenster Ost,""
+  2,3,fill,-1 3 2,5 3 2,spruce_stairs[facing=south],Dach Traufe Nord,""
+  2,4,fill,-1 3 8,5 3 8,spruce_stairs[facing=north],Dach Traufe Süd,""
+  2,5,fill,-1 4 3,5 4 3,spruce_stairs[facing=south],"",""
+  2,6,fill,-1 4 7,5 4 7,spruce_stairs[facing=north],"",""
+  2,7,fill,-1 5 4,5 5 6,spruce_slab[type=bottom],First,""
+  2,8,fill,0 3 3,4 3 7,oak_planks,Giebel und Decke,""
+  3,1,set,2 2 5,,lantern[hanging=true],Licht,""
+  3,2,set,1 0 4,,barrel[facing=up],Vorrat,""
+  3,3,run,,,"/gamerule doDaylightCycle false",nur zum Bauen,""

@@ -1,0 +1,10 @@
+{
+  "id": "axlc-mc-designs",
+  "name": "MC Designs",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Minecraft build plans written in TOON as a rotatable 3D view, layer plan, step list and material list: in a mc-design code block or as an opened .toon file.",
+  "author": "axelcypher",
+  "authorUrl": "https://github.com/axelcypher",
+  "isDesktopOnly": false
+}
