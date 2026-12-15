@@ -1,13 +1,13 @@
 {
   "name": "axlc-mc-designs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Shows Minecraft build plans written in TOON as a rotatable 3D view, a layer plan, a step list and a material list, in a code block or as an opened .toon file.",
   "main": "main.js",
   "scripts": {
     "build": "tsc --noEmit && esbuild src/main.ts --bundle --format=cjs --platform=browser --target=es2020 --external:obsidian --external:electron --minify --outfile=main.js",
     "dev": "esbuild src/main.ts --bundle --format=cjs --platform=browser --target=es2020 --external:obsidian --external:electron --outfile=main.js --sourcemap=inline --watch",
-    "pretest": "esbuild src/core.ts --bundle --format=esm --platform=neutral --target=es2020 --outfile=build/test/core.mjs",
+    "pretest": "esbuild src/core.ts --bundle --format=esm --platform=neutral --target=es2020 --outfile=build/test/core.mjs && esbuild src/render/geometry.ts --bundle --format=esm --platform=neutral --target=es2020 --outfile=build/test/geometry.mjs --log-level=warning",
     "test": "node --test \"test/*.test.mjs\"",
     "check": "npm run pretest && node scripts/check-designs.mjs",
     "data": "node scripts/gen-data.mjs",
