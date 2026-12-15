@@ -445,20 +445,19 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 			const f = p.facing ?? "north";
 			const base = b.id === "ender_chest" ? "#2f4a4c" : b.id.includes("copper") ? "#c4704f" : "#a8792f";
 			const lid = b.id === "ender_chest" ? "#24393a" : b.id.includes("copper") ? "#a45e43" : "#8d5f27";
+			// Modell zeigt nach Norden (Vorderseite z = 0). Minecraft: Partner von type=left liegt facing im Uhrzeigersinn
+			// (bei north: Osten = Modell-x+), von right gegen den Uhrzeigersinn (Westen = Modell-x−).
+			// blockMatrix dreht das Modell nach facing; links und rechts drehen dabei richtig mit, keine weitere Spiegelung.
 			let x0 = 1, x1 = 15;
-			// Modell zeigt nach Norden: links (type=left) ist der Partner im Osten (x+), bei right im Westen
 			if (p.type === "left") x1 = 16;
 			if (p.type === "right") x0 = 0;
-			// Drehung so, dass die Vorderseite nach facing zeigt; links/rechts werden mitgedreht
-			const m = blockMatrix(wx, y, z, f === "north" ? "north" : f === "south" ? "south" : f === "east" ? "east" : "west");
-			// Modell vorne = Norden: für facing=north liegt der Partner von left im Osten (x+ im Modell nach Drehung = west?)
-			const mm = f === "north" || f === "south" ? m : m;
-			const flip = f === "north" ? false : true;
-			const [a0, a1] = flip ? [16 - x1, 16 - x0] : [x0, x1];
-			mb.box(mm, a0, 0, 1, a1, 10, 15, faceAll({ color: base }), owner);
-			mb.box(mm, a0, 10, 1, a1, 14, 15, faceAll({ color: lid }), owner);
-			mb.box(mm, a0, 9.6, 0.9, a1, 10.4, 15.1, faceAll({ color: "#4f3415" }), owner);
-			if (p.type !== "right") { const lx = p.type === "left" ? (flip ? 1 : 15) : 8; mb.box(mm, lx - 1, 7, 0.4, lx + 1, 11, 1, faceAll({ color: "#d8d8d8" }), owner); }
+			const mm = blockMatrix(wx, y, z, f);
+			mb.box(mm, x0, 0, 1, x1, 10, 15, faceAll({ color: base }), owner);
+			mb.box(mm, x0, 10, 1, x1, 14, 15, faceAll({ color: lid }), owner);
+			mb.box(mm, x0, 9.6, 0.9, x1, 10.4, 15.1, faceAll({ color: "#4f3415" }), owner);
+			// Riegel: einzeln mittig, bei Doppeltruhen je Hälfte ein Pixel an der Naht
+			const [l0, l1] = p.type === "left" ? [15, 16] : p.type === "right" ? [0, 1] : [7, 9];
+			mb.box(mm, l0, 7, 0.4, l1, 11, 1, faceAll({ color: "#d8d8d8" }), owner);
 			if (b.id === "trapped_chest") mb.box(mm, 7.5, 12, 0.8, 8.5, 13, 1, faceAll({ color: "#c81e1e" }), owner);
 			return;
 		}
