@@ -1,0 +1,123 @@
+/* MC Designs: Ansicht für Minecraft-Pläne (Codeblock mc-design und .toon-Dateien) */
+.mcd {
+	--mcd-bg: var(--background-primary, #fff);
+	--mcd-bg2: var(--background-secondary, #f6f6f8);
+	--mcd-bd: var(--background-modifier-border, #e0e0e6);
+	--mcd-tx: var(--text-normal, #222);
+	--mcd-mu: var(--text-muted, #6b6b76);
+	--mcd-acc: var(--interactive-accent, #7c5cff);
+	--mcd-err: var(--text-error, #d04040);
+	--mcd-air: #f2a33a;
+	border: 1px solid var(--mcd-bd);
+	border-radius: 10px;
+	background: var(--mcd-bg);
+	color: var(--mcd-tx);
+	overflow: hidden;
+	font-size: 14px;
+	line-height: 1.45;
+	margin: 0.5em 0;
+}
+.mcd code, .mcd .mcd-mono { font-family: var(--font-monospace, monospace); font-size: 12px; }
+.mcd-head { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px 6px; }
+.mcd-title { font-weight: 700; font-size: 15px; }
+.mcd-sub { color: var(--mcd-mu); font-size: 12.5px; }
+.mcd-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; }
+.mcd-badges span { font-size: 11px; border: 1px solid var(--mcd-bd); border-radius: 20px; padding: 1px 8px; color: var(--mcd-mu); white-space: nowrap; }
+.mcd-problems { padding: 0 14px 8px; font-size: 12.5px; }
+.mcd-problems summary { cursor: pointer; color: var(--mcd-mu); }
+.mcd-problems ul { margin: 4px 0 0; padding-left: 18px; max-height: 160px; overflow: auto; }
+.mcd .mcd-err { color: var(--mcd-err); }
+.mcd-tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--mcd-bd); }
+.mcd-tabs button {
+	background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none;
+	color: var(--mcd-mu); padding: 7px 12px; font: inherit; cursor: pointer; height: auto;
+}
+.mcd-tabs button.on { color: var(--mcd-tx); border-bottom-color: var(--mcd-acc); font-weight: 600; }
+.mcd-ctrl {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 8px 14px; font-size: 12.5px;
+	color: var(--mcd-mu); border-bottom: 1px solid var(--mcd-bd); background: var(--mcd-bg2);
+}
+.mcd-ctrl label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.mcd select { font: inherit; font-size: 12.5px; background: var(--mcd-bg); color: var(--mcd-tx); border: 1px solid var(--mcd-bd); border-radius: 6px; padding: 2px 6px; height: auto; }
+.mcd-stepper { display: inline-flex; align-items: center; border: 1px solid var(--mcd-bd); border-radius: 6px; overflow: hidden; }
+.mcd-stepper button { border: 0; border-radius: 0; box-shadow: none; background: var(--mcd-bg); color: var(--mcd-tx); width: 24px; height: 22px; padding: 0; cursor: pointer; }
+.mcd-stepper b { min-width: 22px; text-align: center; color: var(--mcd-tx); }
+.mcd-range input { width: 90px; accent-color: var(--mcd-acc); }
+.mcd-range b { color: var(--mcd-tx); min-width: 44px; font-weight: 600; }
+.mcd-chk input { margin: 0; }
+.mcd-stepmark { color: #e0457b; }
+.mcd-link { background: none; border: 0; box-shadow: none; padding: 0; height: auto; color: var(--mcd-acc); text-decoration: underline; cursor: pointer; font: inherit; }
+.mcd-body { position: relative; }
+.mcd-3d { position: relative; overflow: hidden; }
+.mcd-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.mcd-canvas:active { cursor: grabbing; }
+.mcd-hint { position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: var(--mcd-mu); pointer-events: none; background: var(--mcd-bg); opacity: 0.85; padding: 1px 6px; border-radius: 6px; }
+.mcd-compass {
+	position: absolute; right: 12px; top: 10px; width: 28px; height: 28px; border-radius: 50%;
+	border: 1px solid var(--mcd-bd); background: var(--mcd-bg); pointer-events: none;
+}
+.mcd-compass::before { content: ""; position: absolute; left: 50%; top: 3px; margin-left: -4px; border: 4px solid transparent; border-bottom: 7px solid #d33; border-top: 0; }
+.mcd-compass span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: 7px; font-size: 10px; font-weight: 700; color: var(--mcd-mu); }
+.mcd-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.mcd-label {
+	position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11px; padding: 1px 6px; border-radius: 10px;
+	background: var(--mcd-bg); border: 1px solid var(--mcd-bd); color: var(--mcd-tx); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.mcd-tip {
+	position: absolute; z-index: 2; display: none; max-width: 260px; background: var(--mcd-bg); border: 1px solid var(--mcd-bd); border-radius: 8px;
+	padding: 7px 9px; font-size: 12px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18); pointer-events: none; overflow-wrap: anywhere;
+}
+.mcd-layers-pane, .mcd-steps-pane, .mcd-mat-pane { padding: 12px 14px; max-height: 470px; overflow: auto; }
+.mcd-text-pane { padding: 0; }
+.mcd-textarea {
+	width: 100%; min-height: 470px; border: 0; border-radius: 0; resize: vertical; padding: 12px 14px;
+	font-family: var(--font-monospace, monospace); font-size: 12.5px; background: var(--mcd-bg); color: var(--mcd-tx);
+}
+.mcd-layerbar { margin-bottom: 10px; font-size: 12.5px; color: var(--mcd-mu); }
+.mcd-layers { display: flex; flex-wrap: wrap; gap: 14px; }
+.mcd-lh { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.mcd-layer table { border-collapse: separate; border-spacing: 2px; margin: 0; }
+.mcd-layer td { border: 0; padding: 0; }
+.mcd-layer td.mcd-ax { font-size: 10px; color: var(--mcd-mu); text-align: center; width: 16px; }
+.mcd-layer td.mcd-c {
+	width: 26px; min-width: 26px; height: 26px; border-radius: 4px; position: relative; text-align: center; vertical-align: middle;
+	background: var(--t, none) center / cover, var(--c); image-rendering: pixelated;
+	color: #fff; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.mcd-layer td.mcd-c i { position: absolute; right: 1px; bottom: -1px; font-style: normal; font-size: 10px; }
+.mcd-layer td.mcd-empty { background: transparent; border: 1px dashed var(--mcd-bd); }
+.mcd .mcd-air { background: transparent !important; border: 1.5px dashed var(--mcd-air); color: var(--mcd-air); text-shadow: none; }
+.mcd-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 12px; color: var(--mcd-mu); }
+.mcd-legend b {
+	display: inline-block; min-width: 20px; height: 18px; line-height: 18px; text-align: center; border-radius: 4px; margin-right: 5px;
+	background: var(--t, none) center / cover, var(--c); image-rendering: pixelated;
+	color: #fff; font-size: 10.5px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.mcd-legend b.mcd-key { background: var(--mcd-bg2); color: var(--mcd-tx); text-shadow: none; }
+.mcd table.mcd-steps, .mcd table.mcd-mat { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 0; }
+.mcd-steps th, .mcd-mat th { text-align: left; color: var(--mcd-mu); font-weight: 600; border: 0; border-bottom: 1px solid var(--mcd-bd); padding: 4px 6px; background: none; }
+.mcd-steps td, .mcd-mat td { border: 0; border-bottom: 1px solid var(--mcd-bd); padding: 4px 6px; vertical-align: top; }
+.mcd-steps tr.mcd-later { opacity: 0.4; }
+.mcd-steps tr.mcd-click { cursor: pointer; }
+.mcd-steps tr.mcd-click:hover td { background: var(--mcd-bg2); }
+.mcd-steps tr.mcd-on td { background: rgba(224, 69, 123, 0.12); }
+.mcd-phase-row td { background: var(--mcd-bg2); font-weight: 700; font-size: 12px; }
+.mcd-op { font-family: var(--font-monospace, monospace); font-size: 11px; border-radius: 4px; padding: 0 5px; background: var(--mcd-bg2); border: 1px solid var(--mcd-bd); }
+.mcd-op-fill { color: #2f7fd8; } .mcd-op-set { color: #2a9a5a; } .mcd-op-run { color: #c0761a; } .mcd-op-set-slot { color: #9b4fd0; } .mcd-op-entity { color: #c24bc2; }
+.mcd .mcd-r { text-align: right; }
+.mcd-sw {
+	display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px;
+	background: var(--t, none) center / cover, var(--c); image-rendering: pixelated;
+}
+.mcd .mcd-dim { color: var(--mcd-mu); }
+.mcd-small { font-size: 12px; margin-top: 8px; }
+.mcd-sub2 { font-weight: 600; margin: 14px 0 4px; font-size: 13px; }
+.mcd-foot { font-size: 11px; color: var(--mcd-mu); padding: 7px 14px; border-top: 1px solid var(--mcd-bd); }
+.mcd-error { border: 1px solid var(--mcd-bd, var(--background-modifier-border)); border-radius: 8px; padding: 10px 14px; color: var(--text-error, #d04040); font-size: 13px; }
+.mcd-file-view { padding: 12px; }
+.mcd-file-view .mcd { margin: 0; }
+@media (max-width: 520px) {
+	.mcd-hint { display: none; }
+	.mcd-head { flex-direction: column; }
+	.mcd-badges { justify-content: flex-start; }
+}
