@@ -451,10 +451,11 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 			if (p.type === "right") x0 = 0;
 			// Drehung so, dass die Vorderseite nach facing zeigt; links/rechts werden mitgedreht
 			const m = blockMatrix(wx, y, z, f === "north" ? "north" : f === "south" ? "south" : f === "east" ? "east" : "west");
-			// Modell vorne = Norden: für facing=north liegt der Partner von left im Osten (x+ im Modell nach Drehung = west?)
-			const mm = f === "north" || f === "south" ? m : m;
-			const flip = f === "north" ? false : true;
-			const [a0, a1] = flip ? [16 - x1, 16 - x0] : [x0, x1];
+			// Die Drehung nimmt die Seite mit: Partner von left liegt bei facing.getClockWise() (26.2 ChestBlock),
+			// also ohne zusätzliche Spiegelung für south/east/west.
+			const mm = m;
+			const flip = false;
+			const [a0, a1] = [x0, x1];
 			mb.box(mm, a0, 0, 1, a1, 10, 15, faceAll({ color: base }), owner);
 			mb.box(mm, a0, 10, 1, a1, 14, 15, faceAll({ color: lid }), owner);
 			mb.box(mm, a0, 9.6, 0.9, a1, 10.4, 15.1, faceAll({ color: "#4f3415" }), owner);
