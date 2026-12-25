@@ -20,7 +20,7 @@ async function main() {
 		: Promise.all([fetch("atlas.png").then((r) => r.arrayBuffer()), fetch("data.min.json").then((r) => r.text())]).then(([a, b]) => atlasFromBytes(a, b));
 	const view = new DesignView(document.getElementById("app")!, plan, {
 		atlas, dark, source: file, height: Number(q.get("h") ?? 430),
-		text: q.get("text") ? { get: () => text, set: (v) => { text = v; view.update(parsePlan(v)); } } : undefined,
+		text: q.get("text") ? { get: () => text, set: (v) => { text = v; } } : undefined,
 	});
 	(window as unknown as { __view: DesignView }).__view = view;
 	if (atlas) await atlas.catch(() => null);

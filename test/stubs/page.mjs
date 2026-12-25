@@ -21,6 +21,8 @@ export class Element {
 	listeners = [];
 	clientWidth = 900;
 	clientHeight = 430;
+	selectionStart = 0;
+	selectionEnd = 0;
 	#value = "";
 	constructor(tag) {
 		this.tagName = tag.toUpperCase();
@@ -43,7 +45,10 @@ export class Element {
 		if (this.type === "range") return String(Math.min(Number(this.max), Math.max(Number(this.min), Number(this.#value))));
 		return this.#value;
 	}
-	set value(v) { this.#value = String(v); }
+	set value(v) {
+		this.#value = String(v);
+		this.setSelectionRange(this.#value.length, this.#value.length);
+	}
 
 	get parentElement() { return this.parentNode; }
 	get children() { return this.childNodes.filter((n) => n instanceof Element); }
@@ -124,6 +129,7 @@ export class Element {
 	}
 	click() { this.fire("click"); }
 	focus() { document.activeElement = this; }
+	setSelectionRange(from, to) { Object.assign(this, { selectionStart: from, selectionEnd: to }); }
 	getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight }; }
 	getContext() { return { fillRect() {}, drawImage() {} }; }
 	toDataURL() { return "data:image/png;base64,AA=="; }

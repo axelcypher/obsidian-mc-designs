@@ -91,7 +91,7 @@ test("Eine andere Datei im selben Tab beginnt von vorn und zeigt nur ihren eigen
 	assert.deepEqual(s.vault.writes, []);
 });
 
-test("Kurz nach dem Tippen in eine andere Datei gewechselt: beide Dateien behalten ihren Inhalt", { todo: "BUG MD-1: der noch wartende Zeitgeber schreibt den Text der alten Datei in die neue" }, async () => {
+test("Kurz nach dem Tippen in eine andere Datei gewechselt: beide Dateien behalten ihren Inhalt", async () => {
 	const s = await start(files);
 	const tab = await openFile(s, "haus.toon");
 	type(tab, HAUS.replace("glass", "hopper"));
@@ -117,7 +117,7 @@ test("Die Datei ändert sich von außen: Ansicht und Text ziehen nach, Reiter un
 	assert.deepEqual(s.vault.writes, []);
 });
 
-test("Ändert sich die Datei von außen, während die Schreibmarke im Text steht, bleibt die Änderung beim Weitertippen erhalten", { todo: "BUG MD-2: das Textfeld mit Schreibmarke behält den alten Stand, der nächste Buchstabe überschreibt die Datei damit" }, async () => {
+test("Ändert sich die Datei von außen, während die Schreibmarke im Text steht, bleibt die Änderung beim Weitertippen erhalten", async () => {
 	const s = await start(files);
 	const tab = await openFile(s, "haus.toon");
 	show(tab, "Text");
@@ -128,8 +128,23 @@ test("Ändert sich die Datei von außen, während die Schreibmarke im Text steht
 	assert.match(s.vault.texts.get("haus.toon"), /hopper/);
 });
 
+for (const [where, before, after] of [["davor", "# Oben\n", ""], ["dahinter", "", "# Unten\n"]]) {
+	test(`Kommt von außen Text ${where} dazu, bleibt die Schreibmarke an ihrer Stelle`, async () => {
+		const s = await start(files);
+		const tab = await openFile(s, "haus.toon");
+		show(tab, "Text");
+		field(tab).focus();
+		const at = HAUS.indexOf("glass");
+		field(tab).setSelectionRange(at, at + 5);
+		await s.vault.changeOutside("haus.toon", `${before}${HAUS}${after}`);
+		const { value, selectionStart, selectionEnd } = field(tab);
+		assert.equal(value, `${before}${HAUS}${after}`);
+		assert.equal(value.slice(selectionStart, selectionEnd), "glass");
+	});
+}
+
 for (const [what, leave] of [["Schließen", (tab) => tab.close()], ["Wechsel der Datei", (tab) => tab.open("turm.toon")]]) {
-	test(`${what} direkt nach dem Tippen: auch die letzten Buchstaben sind gesichert`, { todo: "BUG MD-3: was in der letzten halben Sekunde getippt wurde, fehlt in der Datei" }, async () => {
+	test(`${what} direkt nach dem Tippen: auch die letzten Buchstaben sind gesichert`, async () => {
 		const s = await start(files);
 		const tab = await openFile(s, "haus.toon");
 		type(tab, HAUS.replace("glass", "hopper"));
