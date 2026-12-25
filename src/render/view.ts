@@ -1,5 +1,5 @@
 import { blockColor, blockLabel, MC_VERSION, outputDir, parseBlock, shortCodes, stateText } from "../blocks";
-import { materialCounts, Module, Plan, PlacedBlock } from "../plan";
+import { materialCounts, Module, parsePlan, Plan, PlacedBlock } from "../plan";
 import { PickTarget, shapeOf, TexturePage } from "./geometry";
 import { DesignScene, SceneState } from "./scene";
 import { Atlas, faceCandidates, tintFor } from "./textures";
@@ -14,7 +14,7 @@ export interface ViewDeps {
 	height?: number;
 	/** Anzeige der Quelle in der Fußzeile, z. B. „plan.toon“ */
 	source?: string;
-	/** Nur in der Dateiansicht: Text bearbeiten */
+	/** Nur in der Dateiansicht: Text bearbeiten. `set` läuft bei jeder Eingabe, neu gezeichnet wird nach einer kurzen Pause */
 	text?: { get(): string; set(v: string): void };
 }
 
@@ -44,6 +44,7 @@ export class DesignView {
 	private state: State;
 	private io: IntersectionObserver | null = null;
 	private sleepTimer = 0;
+	private typeTimer = 0;
 	private visible = false;
 	private thumbs = new Map<string, string | null>();
 	private dead = false;
@@ -95,6 +96,7 @@ export class DesignView {
 		this.dead = true;
 		this.io?.disconnect();
 		window.clearTimeout(this.sleepTimer);
+		window.clearTimeout(this.typeTimer);
 		this.scene?.dispose();
 		this.root.remove();
 	}
@@ -102,7 +104,13 @@ export class DesignView {
 	/** Text im Reiter „Text“ von außen ersetzen (Datei extern geändert). */
 	setText(v: string) {
 		const ta = this.parts.pText.querySelector("textarea");
-		if (ta && document.activeElement !== ta && ta.value !== v) ta.value = v;
+		if (!ta || ta.value === v) return;
+		const { value: old, selectionStart, selectionEnd } = ta;
+		ta.value = v;
+		if (document.activeElement !== ta) return;
+		// Wer gerade schreibt, schreibt an derselben Stelle weiter, auch wenn davor etwas dazukam
+		const shift = v.startsWith(old.slice(0, selectionStart)) ? 0 : v.length - old.length;
+		ta.setSelectionRange(selectionStart + shift, selectionEnd + shift);
 	}
 
 	/** PNG der 3D-Ansicht (Daten-URL) oder null. */
@@ -185,8 +193,11 @@ export class DesignView {
 			const ta = pText.appendChild(el("textarea", "mcd-textarea"));
 			ta.spellcheck = false;
 			ta.value = this.deps.text.get();
-			let t = 0;
-			ta.oninput = () => { window.clearTimeout(t); t = window.setTimeout(() => this.deps.text!.set(ta.value), 500); };
+			ta.oninput = () => {
+				this.deps.text!.set(ta.value);
+				window.clearTimeout(this.typeTimer);
+				this.typeTimer = window.setTimeout(() => this.update(parsePlan(ta.value)), 500);
+			};
 		}
 
 		if (typeof IntersectionObserver !== "undefined") {

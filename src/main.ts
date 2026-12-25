@@ -177,7 +177,7 @@ class ToonFileView extends TextFileView {
 			atlas: this.plugin.atlas(), dark: isDark(), height: Math.max(this.plugin.settings.height, 520), source: this.file?.name,
 			text: {
 				get: () => this.data,
-				set: (v) => { this.data = v; this.requestSave(); this.view?.update(parsePlan(v)); },
+				set: (v) => { this.data = v; this.requestSave(); },
 			},
 		});
 	}
