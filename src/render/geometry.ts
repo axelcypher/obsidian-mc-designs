@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { blockColor, OPP } from "../blocks";
 import type { PlacedBlock, PlacedEntity } from "../plan";
-import { Atlas, FaceName, faceCandidates, tintFor } from "./textures";
+import { Atlas, FaceName, faceCandidates, tintFor, unwaxed } from "./textures";
 
 type RGB = [number, number, number];
 export interface PickTarget {
@@ -325,14 +325,14 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 		case "plate": mb.box(blockMatrix(wx, y, z), 1, 0, 1, 15, p.powered === "true" || Number(p.power ?? 0) > 0 ? 0.5 : 1, 15, faceAll(mat(b.id)), owner); return;
 		case "bed": mb.box(blockMatrix(wx, y, z), 0, 3, 0, 16, 9, 16, faceAll({ tex: [b.id.replace(/_bed$/, "_wool")], color }), owner); return;
 		case "door": {
-			const f = faceAll({ tex: [`${b.id}_${p.half === "upper" ? "top" : "bottom"}`, b.id], color, raw: true });
+			const f = faceAll({ tex: [`${unwaxed(b.id)}_${p.half === "upper" ? "top" : "bottom"}`, unwaxed(b.id)], color, raw: true });
 			const open = p.open === "true";
-			const dir = open ? (p.hinge === "right" ? { north: "east", east: "south", south: "west", west: "north" } : { north: "west", west: "south", south: "east", east: "north" })[p.facing ?? "north"] : p.facing;
+			const dir = open ? (p.hinge === "right" ? { north: "west", west: "south", south: "east", east: "north" } : { north: "east", east: "south", south: "west", west: "north" })[p.facing ?? "north"] : p.facing;
 			mb.box(blockMatrix(wx, y, z, OPP[dir ?? "north"]), 0, 0, 0, 16, 16, 3, f, owner);
 			return;
 		}
 		case "trapdoor": {
-			const f = faceAll({ tex: [b.id], color, raw: true });
+			const f = faceAll({ tex: [unwaxed(b.id)], color, raw: true });
 			if (p.open === "true") mb.box(blockMatrix(wx, y, z, OPP[p.facing ?? "north"]), 0, 0, 0, 16, 16, 3, f, owner);
 			else mb.box(blockMatrix(wx, y, z), 0, p.half === "top" ? 13 : 0, 0, 16, p.half === "top" ? 16 : 3, 16, f, owner);
 			return;
@@ -358,7 +358,7 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 			} else {
 				const top = face === "ceiling";
 				mb.box(blockMatrix(wx, y, z, p.facing), 5, top ? 13 : 0, 4, 11, top ? 16 : 3, 12, base, owner);
-				const r = new THREE.Matrix4().makeTranslation(0.5, top ? 15 / 16 : 1 / 16, 0.5).multiply(new THREE.Matrix4().makeRotationX(on ? 0.7 : -0.7)).multiply(new THREE.Matrix4().makeTranslation(-0.5, top ? -15 / 16 : -1 / 16, -0.5));
+				const r = new THREE.Matrix4().makeTranslation(0.5, top ? 15 / 16 : 1 / 16, 0.5).multiply(new THREE.Matrix4().makeRotationX(on === top ? 0.7 : -0.7)).multiply(new THREE.Matrix4().makeTranslation(-0.5, top ? -15 / 16 : -1 / 16, -0.5));
 				mb.box(blockMatrix(wx, y, z, p.facing, r), 7, top ? 6 : 1, 7, 9, top ? 15 : 11, 9, stick, owner);
 			}
 			return;
@@ -384,12 +384,12 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 			const powered = p.powered === "true";
 			const tex = b.id === "rail" ? (/(south_east|south_west|north_east|north_west)/.test(shapeP) ? "rail_corner" : "rail") : `${b.id}${powered ? "_on" : ""}`;
 			const spec: FaceSpec = { tex: [tex, b.id, "rail"], color: "#8b8b8b", raw: true };
-			const yaw = shapeP.startsWith("east") || shapeP === "ascending_east" || shapeP === "ascending_west" ? "east" : shapeP === "south_west" ? "west" : shapeP === "north_west" ? "south" : shapeP === "north_east" ? "east" : "north";
+			const yaw = shapeP.startsWith("east") ? "east" : shapeP === "south_west" ? "east" : shapeP === "north_west" ? "south" : shapeP === "north_east" ? "west" : "north";
 			if (shapeP.startsWith("ascending")) {
 				const dir = shapeP.replace("ascending_", "");
-				const r = new THREE.Matrix4().makeRotationX(Math.PI / 4);
-				const m = blockMatrix(wx, y, z, OPP[dir], new THREE.Matrix4().makeTranslation(0, 0, 0).multiply(r));
-				mb.box(m, 0, 0, 0, 16, 1, 22.6, { top: spec, bottom: spec }, owner);
+				// Unterkante gegenüber, von dort mit 45 Grad an die obere Kante in Richtung dir; √2 streckt auf die Schräge
+				const r = new THREE.Matrix4().makeTranslation(0, 0, 1).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 4)).multiply(new THREE.Matrix4().makeScale(1, 1, Math.SQRT2)).multiply(new THREE.Matrix4().makeTranslation(0, 0, -1));
+				mb.box(blockMatrix(wx, y, z, dir, r), 0, 0, 0, 16, 1, 16, { top: spec, bottom: spec }, owner);
 			} else mb.box(blockMatrix(wx, y, z, yaw), 0, 0, 0, 16, 1, 16, { top: spec, bottom: spec }, owner);
 			return;
 		}
@@ -412,15 +412,18 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 			const side: FaceSpec = { tex: ["smooth_stone"], color: "#b9b2a8" };
 			// Modell mit Eingang im Norden (facing zeigt zum Eingang), Ausgang im Süden
 			const m = blockMatrix(wx, y, z, p.facing);
-			mb.box(m, 0, 0, 0, 16, 2, 16, { top, bottom: side, north: side, south: side, east: side, west: side }, owner);
+			mb.box(m, 0, 0, 0, 16, 2, 16, { bottom: side, north: side, south: side, east: side, west: side }, owner);
+			// Der obere Rand der Textur gehört an den Ausgang
+			mb.box(blockMatrix(wx, y, z, OPP[p.facing ?? "north"]), 0, 0, 0, 16, 2, 16, { top }, owner);
 			const torch = faceAll({ color: p.powered === "true" ? "#ff3b2f" : "#8a2a22" });
 			if (b.id === "comparator") {
 				mb.box(m, 3, 2, 2, 5, 7, 4, torch, owner); mb.box(m, 11, 2, 2, 13, 7, 4, torch, owner);
 				mb.box(m, 7, 2, 11, 9, p.mode === "subtract" ? 6 : 4, 13, faceAll({ color: p.mode === "subtract" ? "#ff3b2f" : "#8a2a22" }), owner);
 			} else {
 				const d = Math.max(1, Math.min(4, Number(p.delay ?? 1)));
-				mb.box(m, 7, 2, 2, 9, 7, 4, torch, owner);
-				mb.box(m, 7, 2, 4 + (d - 1) * 2, 9, 7, 6 + (d - 1) * 2, torch, owner);
+				// Feste Fackel am Ausgang, die zweite rückt mit der Verzögerung zum Eingang
+				mb.box(m, 7, 2, 12, 9, 7, 14, torch, owner);
+				mb.box(m, 7, 2, 10 - d * 2, 9, 7, 12 - d * 2, torch, owner);
 			}
 			// Pfeil in Ausgaberichtung
 			const arrow = faceAll({ color: "#7a1010" });

@@ -114,7 +114,7 @@ test("Ein Klick in der Schrittliste markiert die Blöcke des Schritts in jeder K
 });
 
 for (const [what, step, cell] of [["set-slot", "2.3", "0 1 0"], ["entity", "3.2", "1 2 0"]]) {
-	test(`Auch ein Klick auf einen Schritt mit ${what} markiert die Stelle`, { todo: "BUG MD-21: die Leiste sagt „markiert“, im Modell ist nichts hervorgehoben" }, () => {
+	test(`Auch ein Klick auf einen Schritt mit ${what} markiert die Stelle`, () => {
 		const v = open(HAUS);
 		v.mark(step);
 		assert.deepEqual(v.marked(), [cell]);
@@ -180,7 +180,7 @@ test("Die Kamera bleibt beim Ausblenden stehen; ein anderes Modul und ein Doppel
 	assert.equal(camera(v.scene), home);
 });
 
-test("Der ganze Plan passt in der Ausgangsansicht ins Bild, auch hochkant", { todo: "BUG MD-26: schon ein Haus aus 5 × 5 × 5 Blöcken ist oben und unten angeschnitten" }, () => {
+test("Der ganze Plan passt in der Ausgangsansicht ins Bild, auch hochkant", () => {
 	for (const [w, h] of [[900, 430], [320, 600]]) for (const to of ["0 0 0", "30 0 0", "4 4 4", "0 40 0", "12 5 20"]) {
 		const v = open(plan(`1,1,fill,0 0 0,${to},glass`));
 		Object.assign(v.host.querySelector(".mcd-3d"), { clientWidth: w, clientHeight: h });

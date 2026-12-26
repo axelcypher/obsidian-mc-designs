@@ -41,6 +41,9 @@ export class DesignView {
 	private scene: DesignScene | null = null;
 	private page: TexturePage;
 	private atlasReady = false;
+	private atlasVersion = MC_VERSION;
+	/** Kachelzahl aus `ansicht:` oder von Hand: gilt dann auch für andere Module */
+	private ownTiles: boolean;
 	private state: State;
 	private io: IntersectionObserver | null = null;
 	private sleepTimer = 0;
@@ -59,9 +62,10 @@ export class DesignView {
 		const v = plan.view;
 		const first = plan.modules.find((m) => m.id === v.modul) ?? plan.modules[0];
 		this.state = {
-			mod: first?.id ?? "", tab: v.tab ?? "3d", tiles: v.kacheln ?? 1, phase: v.phase ?? null, cut: v.schnitt ?? null,
+			mod: first?.id ?? "", tab: v.tab ?? "3d", tiles: v.kacheln ?? first?.tiles ?? 1, phase: v.phase ?? null, cut: v.schnitt ?? null,
 			air: true, step: null, layer: null,
 		};
+		this.ownTiles = v.kacheln !== undefined;
 		this.page = new TexturePage(null);
 		this.root = el("div", `mcd ${deps.dark ? "mcd-dark" : ""}`);
 		host.appendChild(this.root);
@@ -76,6 +80,7 @@ export class DesignView {
 		if (this.dead || !atlas) return;
 		this.page = new TexturePage(atlas);
 		this.atlasReady = true;
+		this.atlasVersion = atlas.version ?? MC_VERSION;
 		this.thumbs.clear();
 		if (this.scene) { this.scene.setPage(this.page); this.rebuild(true); }
 		this.renderFoot();
@@ -139,14 +144,15 @@ export class DesignView {
 		const ctrl = r.appendChild(el("div", "mcd-ctrl"));
 		const lm = ctrl.appendChild(el("label", "", "Modul "));
 		const mod = lm.appendChild(el("select"));
-		mod.onchange = () => { this.state.mod = mod.value; this.state.phase = null; this.state.cut = null; this.state.step = null; this.state.layer = null; this.renderAll(false); };
+		mod.onchange = () => { this.state.mod = mod.value; this.state.phase = null; this.state.cut = null; this.state.step = null; this.state.layer = null; if (!this.ownTiles) this.state.tiles = this.module?.tiles ?? 1; this.renderAll(false); };
 		const tiles = ctrl.appendChild(el("label", "", "Kacheln "));
 		const st = tiles.appendChild(el("span", "mcd-stepper"));
 		const minus = st.appendChild(el("button", "", "−"));
 		const tilesVal = st.appendChild(el("b"));
 		const plus = st.appendChild(el("button", "", "+"));
-		minus.onclick = () => { this.state.tiles = Math.max(1, this.state.tiles - 1); this.renderAll(true); };
-		plus.onclick = () => { this.state.tiles = Math.min(32, this.state.tiles + 1); this.renderAll(true); };
+		const setTiles = (n: number) => { this.ownTiles = true; this.state.tiles = Math.max(1, Math.min(32, n)); this.renderAll(true); };
+		minus.onclick = () => setTiles(this.state.tiles - 1);
+		plus.onclick = () => setTiles(this.state.tiles + 1);
 		const phaseBox = ctrl.appendChild(el("label", "mcd-range", "Bauphase "));
 		const phase = phaseBox.appendChild(el("input"));
 		phase.type = "range"; phase.step = "1";
@@ -247,8 +253,22 @@ export class DesignView {
 
 	// ---------- Darstellung ----------
 
+	/** Bauphase und Schnitt auf Werte bringen, die das Modul hat, damit Regler, Anzeige und Modell dasselbe sagen. */
+	private fitState(m: Module) {
+		const s = this.state;
+		if (s.phase !== null && m.phases.length && !m.phases.includes(s.phase)) {
+			const before = m.phases.filter((p) => p < s.phase!);
+			s.phase = before.length === m.phases.length ? null : m.phases[Math.max(0, before.length - 1)];
+		}
+		if (s.cut !== null) {
+			const [y0, y1] = yRange(m);
+			s.cut = s.cut > y1 ? null : Math.max(y0, s.cut);
+		}
+	}
+
 	private renderAll(keepCam: boolean) {
 		const m = this.module;
+		if (m) this.fitState(m);
 		const P = this.parts;
 		const plan = this.plan;
 		P.title.textContent = plan.title || m?.id || "Minecraft-Design";
@@ -315,7 +335,7 @@ export class DesignView {
 		const v = this.plan.meta.minecraft ?? this.plan.meta.version ?? MC_VERSION;
 		this.parts.foot.innerHTML = [
 			this.deps.source ? `Quelle: <code>${esc(this.deps.source)}</code>` : "",
-			this.atlasReady ? `Texturen: Minecraft ${esc(MC_VERSION)}` : "eigene Farben",
+			this.atlasReady ? `Texturen: Minecraft ${esc(this.atlasVersion)}` : "eigene Farben",
 			esc(`Koordinaten lokal: x Osten, +z Süden, y oben`),
 			v !== MC_VERSION ? `Plan für ${esc(v)}` : "",
 		].filter(Boolean).join(" · ");

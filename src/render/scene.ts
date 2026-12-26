@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Module, PlacedBlock } from "../plan";
+import { Module, parseXYZ, PlacedBlock } from "../plan";
 import { emitBlock, emitEntity, MeshBuilder, PickTarget, TexturePage } from "./geometry";
 
 export interface SceneState {
@@ -18,6 +18,8 @@ const AIR = 0xf2a33a;
 const PHASE_EDGE = 0x3b82f6;
 const STEP_EDGE = 0xe0457b;
 const MAX_LABELS = 40;
+/** Näher geht die Ausgangsansicht nicht heran, sonst füllt ein einzelner Block das Bild. */
+const MIN_DIST = 4;
 
 /**
  * 3D-Ansicht eines Moduls. Zeichnet nur bei Bedarf (Kamera bewegt, Modell geändert).
@@ -35,7 +37,7 @@ export class DesignScene {
 	private labels: { pos: THREE.Vector3; el: HTMLElement }[] = [];
 	private labelLayer: HTMLElement;
 	private materials: THREE.Material[] = [];
-	private home = { center: new THREE.Vector3(), span: 4 };
+	private home = { center: new THREE.Vector3(), half: new THREE.Vector3(0.5, 0.5, 0.5) };
 	private camSaved: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
 	private frame = 0;
 	private moved = false;
@@ -149,8 +151,12 @@ export class DesignScene {
 			mb.edgeBox(x, y, z, pad);
 			out.push(...mb.edges.splice(before));
 		};
+		const markStep = (x: number, y: number, z: number) => { edgeBox(stepEdges, x, y, z, 0.03); stepCells.push([x, y, z]); };
+		// Inhalte (set-slot) haben keinen eigenen Block: markiert wird der Behälter
+		const slotCells = m.steps.filter((q) => q.op.toLowerCase() === "set-slot" && `${q.phase}.${q.seq}` === s.step).map((q) => parseXYZ(q.a)).filter((c) => c !== null);
 		for (let t = 0; t < tiles; t++) {
 			const dx = t * m.pitch;
+			for (const [x, y, z] of slotCells) markStep(x + dx, y, z);
 			for (const b of shown) {
 				const wx = b.x + dx;
 				grow(wx, b.y, b.z);
@@ -162,13 +168,14 @@ export class DesignScene {
 					edgeBox(air, wx + 0.04, b.y + 0.04, b.z + 0.04, -0.04);
 				} else emitBlock(mb, b, wx, owner, solid);
 				if (markPhase && b.phase === s.phase) edgeBox(phaseEdges, wx, b.y, b.z, 0.015);
-				if (s.step && `${b.phase}.${b.seq}` === s.step) { edgeBox(stepEdges, wx, b.y, b.z, 0.03); stepCells.push([wx, b.y, b.z]); }
+				if (`${b.phase}.${b.seq}` === s.step) markStep(wx, b.y, b.z);
 				if (b.name && t === 0) this.addLabel(new THREE.Vector3(wx + 0.5, b.y + 1.15, b.z + 0.5), b.name);
 			}
 			for (const e of m.entities) {
 				if (!vis(e)) continue;
 				grow(Math.floor(e.x + dx), Math.floor(e.y), Math.floor(e.z));
 				emitEntity(mb, e, dx, mb.owner({ kind: "entity", entity: e, tile: t }));
+				if (`${e.phase}.${e.seq}` === s.step) markStep(Math.floor(e.x + dx), Math.floor(e.y), Math.floor(e.z));
 				if (e.name && t === 0) this.addLabel(new THREE.Vector3(e.x + dx + 0.5, e.y + 1.2, e.z + 0.5), e.name);
 			}
 		}
@@ -226,7 +233,7 @@ export class DesignScene {
 
 		this.home = {
 			center: new THREE.Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2),
-			span: Math.max(Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 1.5, 2),
+			half: new THREE.Vector3((max[0] - min[0]) / 2, (max[1] - min[1]) / 2, (max[2] - min[2]) / 2),
 		};
 		if (!keepCam) { this.camSaved = null; this.moved = false; this.resetCam(); }
 		this.request();
@@ -242,19 +249,30 @@ export class DesignScene {
 	}
 
 	resetCam() {
-		const { center, span } = this.home;
-		// Abstand so, dass die Umkugel in das engere Sichtfeld passt (Hoch- und Querformat)
-		const r = span * 0.75;
-		const vf = (this.camera.fov * Math.PI) / 180;
-		const hf = 2 * Math.atan(Math.tan(vf / 2) * this.camera.aspect);
-		const dist = (r / Math.sin(Math.min(vf, hf) / 2)) * 0.85;
+		const { center, half } = this.home;
 		const dir = new THREE.Vector3(0.62, 0.55, 0.82).normalize();
-		this.camera.position.copy(center).addScaledVector(dir, dist);
+		const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+		const up = dir.clone().cross(right);
+		const corners: THREE.Vector3[] = [];
+		for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) corners.push(new THREE.Vector3(half.x * sx, half.y * sy, half.z * sz).add(center));
+		// Kleinster Abstand, bei dem alle acht Ecken mit etwas Rand im Bild liegen (Hoch- und Querformat).
+		// Nahe Ecken wirken größer, deshalb rückt das Ziel schrittweise in die Mitte des Bildausschnitts.
+		const tanV = Math.tan((this.camera.fov * Math.PI) / 360) * 0.88, tanH = tanV * this.camera.aspect;
+		const target = center.clone();
+		let dist = MIN_DIST;
+		for (let round = 0; round < 5; round++) {
+			const seen = corners.map((c) => { const d = c.clone().sub(target); return { x: d.dot(right), y: d.dot(up), z: d.dot(dir) }; });
+			dist = Math.max(MIN_DIST, ...seen.map((c) => c.z + Math.max(Math.abs(c.x) / tanH, Math.abs(c.y) / tanV)));
+			if (round === 4) break;
+			const mid = (k: "x" | "y") => { const at = seen.map((c) => c[k] / (dist - c.z)); return ((Math.min(...at) + Math.max(...at)) / 2) * dist; };
+			target.addScaledVector(right, mid("x")).addScaledVector(up, mid("y"));
+		}
+		this.camera.position.copy(target).addScaledVector(dir, dist);
 		this.camera.near = Math.max(0.05, dist / 200);
 		this.camera.far = dist * 20 + 100;
 		this.camera.updateProjectionMatrix();
-		if (this.controls) { this.controls.target.copy(center); this.controls.update(); }
-		else this.camera.lookAt(center);
+		if (this.controls) { this.controls.target.copy(target); this.controls.update(); }
+		else this.camera.lookAt(target);
 		this.request();
 	}
 

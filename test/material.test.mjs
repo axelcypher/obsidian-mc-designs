@@ -39,15 +39,15 @@ for (const [what, id, ...rows] of [
 	["Eine Tür", "oak_door", "1,1,set,0 0 0,,oak_door[facing=south;half=lower]", "1,2,set,0 1 0,,oak_door[facing=south;half=upper]"],
 	["Ein Bett", "red_bed", "1,1,set,0 0 0,,red_bed[facing=north;part=foot]", "1,2,set,0 0 -1,,red_bed[facing=north;part=head]"],
 ]) {
-	test(`${what} aus zwei Blöcken zählt als ein Gegenstand`, { todo: "BUG MD-7: gezählt werden beide Hälften, die Liste verlangt das Doppelte" }, () => {
+	test(`${what} aus zwei Blöcken zählt als ein Gegenstand`, () => {
 		assert.equal(amount(plan(...rows), id), "1");
 	});
 }
-test("Eine doppelte Stufe zählt als zwei Gegenstände", { todo: "BUG MD-7: gezählt wird ein Block, es fehlt die Hälfte" }, () => {
+test("Eine doppelte Stufe zählt als zwei Gegenstände", () => {
 	assert.equal(amount(plan("1,1,fill,0 0 0,3 0 0,oak_slab[type=double]"), "oak_slab"), "8");
 });
 
-test("Überlappen sich Kacheln (Raster kleiner als die Breite), zählt die gemeinsame Wand einmal", { todo: "BUG MD-20: sie zählt je Kachel, der Ebenenplan daneben zeigt sie nur einmal" }, () => {
+test("Überlappen sich Kacheln (Raster kleiner als die Breite), zählt die gemeinsame Wand einmal", () => {
 	const source = `modules[1]{id,pitch_x}:\n  haus,2\nansicht:\n  tab: material\n  kacheln: 3\n${plan("1,1,fill,0 0 0,2 0 0,stone")}`;
 	const host = new Element("div");
 	new DesignView(host, parsePlan(source), { atlas: null, dark: false });

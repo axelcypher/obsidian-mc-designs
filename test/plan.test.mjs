@@ -84,7 +84,7 @@ test("set-slot hängt den Inhalt samt Notiz an den Behälter, auch wenn der erst
 	assert.deepEqual(p.modules[0].slots, [{ at: "0 0 0", text: "41 Pfeile · Filter" }, { at: "9 9 9", text: "leer" }]);
 });
 
-test("Mehrere set-slot für denselben Behälter: alle Inhalte bleiben sichtbar", { todo: "BUG MD-6: nur der letzte bleibt, die übrigen Fächer fehlen in Tooltip, Ebenenplan und Materialliste" }, () => {
+test("Mehrere set-slot für denselben Behälter: alle Inhalte bleiben sichtbar", () => {
 	const p = one("1,1,set,0 0 0,,hopper", "1,2,set-slot,0 0 0,,41 Kohle", "1,3,set-slot,0 0 0,,1 Stock");
 	assert.match(p.modules[0].slots.map((s) => s.text).join(), /41 Kohle/);
 	assert.match(p.modules[0].slots.map((s) => s.text).join(), /1 Stock/);
@@ -151,17 +151,17 @@ test("Der Name der Basis in purpose zählt nur als ganzes Wort", () => {
 	assert.equal(p.modules[2].baseId, "ende-lang");
 });
 
-test("base mit einer Tabelle namens …_steps, wie es die Vorlage für ChatGPT und Claude vorgibt: die Basis gehört dazu", { todo: "BUG MD-5: gezeigt werden nur die geänderten Zeilen, die Auswahl behauptet trotzdem „= a + Änderungen“" }, () => {
+test("base mit einer Tabelle namens …_steps, wie es die Vorlage für ChatGPT und Claude vorgibt: die Basis gehört dazu", () => {
 	const p = parsePlan(modules('a,1,1x1x1,"",""', 'b,1,1x1x1,"",a') + table("a_steps", "1,1,set,0 0 0,,stone") + table("b_steps", "2,1,set,0 1 0,,glass"));
 	assert.ok(p.modules[1].blocks.length === 2 || (p.modules[1].baseId === undefined && p.problems.length > 0), JSON.stringify(cells(p.modules[1])));
 });
 
-test("Ein Delta auf ein Delta enthält alle drei Stufen, egal in welcher Reihenfolge sie stehen", { todo: "BUG MD-12: steht das Zwischenstück weiter unten, fehlen die Blöcke der untersten Stufe" }, () => {
+test("Ein Delta auf ein Delta enthält alle drei Stufen, egal in welcher Reihenfolge sie stehen", () => {
 	const p = parsePlan(modules('a,1,1x1x1,"",""', 'c,1,1x1x1,"",b', 'b,1,1x1x1,"",a') + table("a_steps", "1,1,set,0 0 0,,stone") + table("b_delta", "1,2,set,0 1 0,,glass") + table("c_delta", "1,3,set,0 2 0,,hopper"));
 	assert.deepEqual(cells(p.modules[1]), ["0 0 0 stone", "0 1 0 glass", "0 2 0 hopper"]);
 });
 
-test("Zwei Zeilen mit derselben phase.seq im Delta: keine geht still verloren", { todo: "BUG MD-13: die erste fehlt im Modell und in der Schrittliste, ohne Hinweis" }, () => {
+test("Zwei Zeilen mit derselben phase.seq im Delta: keine geht still verloren", () => {
 	const p = parsePlan(modules('a,1,1x1x1,"",""', 'b,1,1x1x1,"",a') + table("a_steps", "1,1,set,0 0 0,,stone") + table("b_delta", "1,1,set,0 1 0,,glass", "1,1,set,0 2 0,,hopper"));
 	assert.ok(p.modules[1].blocks.length === 2 || p.problems.length > 0);
 });
@@ -218,7 +218,7 @@ for (const [what, text] of [
 	["ein Komma zu viel, etwa in einem Blockstate ohne Anführungszeichen", GOOD.replace("glass", "hopper[facing=south,enabled=true]")],
 	["ein Wert zu wenig", GOOD.replace(',,glass,""', ",glass")],
 ]) {
-	test(`Trotzdem gezeigt: ${what}`, { todo: "BUG MD-4: eine einzige solche Zeile, und vom ganzen Plan ist nichts zu sehen" }, () => {
+	test(`Trotzdem gezeigt: ${what}`, () => {
 		const p = parsePlan(text);
 		assert.ok(p.modules[0]?.blocks.some((b) => b.id === "stone"));
 	});
@@ -229,14 +229,34 @@ for (const [what, text] of [
 	["leerer Eintrag in materials", `materials[1]: null\n${GOOD}`],
 	["Sonderzeichen in der id eines Moduls", modules('c++,1,1x1x1,"",""', 'b,1,1x1x1,wie oben,""') + table("b_delta", "1,1,set,0 0 0,,stone")],
 ]) {
-	test(`Kein Absturz: ${what}`, { todo: "BUG MD-15: das Lesen bricht mit einem Programmfehler ab, die Ansicht bleibt leer" }, () => {
+	test(`Kein Absturz: ${what}`, () => {
 		assert.doesNotThrow(() => parsePlan(text));
 	});
 }
 
-test("Eine Phase, die keine Zahl ist, wird gemeldet", { todo: "BUG MD-14: sie gilt still als Phase 1, die Reihenfolge der Schritte stimmt dann nicht mehr" }, () => {
+test("Eine Phase, die keine Zahl ist, wird gemeldet", () => {
 	const p = one("1,1,set,0 0 0,,stone", "Dach,1,set,0 1 0,,glass");
 	assert.ok(p.problems.length > 0);
+});
+
+test("Viele Blockstates mit Komma: alle Blöcke sind da, ein Hinweis nennt die erste Zeile", () => {
+	const p = one(...Array.from({ length: 300 }, (_, i) => `1,${i + 1},set,${i} 0 0,,hopper[facing=south,enabled=true]`));
+	assert.equal(p.modules[0].blocks.length, 300);
+	assert.deepEqual(p.modules[0].blocks[0].props, { facing: "south", enabled: "true" });
+	assert.deepEqual(p.problems.map((x) => [x.level, x.where]), [["hinweis", "Zeile 2"]]);
+	assert.match(p.problems[0].message, /299 weiteren/);
+});
+
+test("Eine unlesbare Zeile fehlt und wird als Fehler mit ihrer Zeile genannt", () => {
+	const p = one("1,1,set,0 0 0,,stone", "1,2,set,1 0 0,,glass,zu,viel,dabei", "1,3,set,2 0 0,,dirt");
+	assert.deepEqual(p.modules[0].blocks.map((b) => b.id), ["stone", "dirt"]);
+	assert.deepEqual(p.problems.map((x) => [x.level, x.where]), [["fehler", "Zeile 3"]]);
+});
+
+test("Verweisen Basismodule im Kreis, wird es gemeldet statt endlos gesucht", () => {
+	const p = parsePlan(modules('a,1,1x1x1,"",b', 'b,1,1x1x1,"",a') + table("a_steps", "1,1,set,0 0 0,,stone") + table("b_steps", "1,2,set,0 1 0,,glass"));
+	assert.match(messages(p).join(), /im Kreis/);
+	assert.equal(p.modules[0].blocks.length, 2);
 });
 
 // ---------- ansicht: ----------
@@ -255,11 +275,11 @@ test("ansicht: liest alle Angaben, begrenzt die Kacheln und nennt Unbekanntes", 
 });
 
 for (const [name, word] of [["phase", "alle"], ["schnitt", "ganz"]]) {
-	test(`${name}: ${word} (das Wort aus der Bedienleiste) blendet nichts aus`, { todo: "BUG MD-16: der Wert gilt als 0, je nach Plan ist dann nichts mehr zu sehen, ohne Hinweis" }, () => {
+	test(`${name}: ${word} (das Wort aus der Bedienleiste) blendet nichts aus`, () => {
 		assert.equal(view(`  ${name}: ${word}\n`).view[name] ?? null, null);
 	});
 }
 
-test("kacheln ist eine ganze Zahl", { todo: "BUG MD-19: 2.5 zeigt drei Kacheln und zählt das Material für zweieinhalb" }, () => {
+test("kacheln ist eine ganze Zahl", () => {
 	assert.ok(Number.isInteger(view("  kacheln: 2.5\n").view.kacheln));
 });
