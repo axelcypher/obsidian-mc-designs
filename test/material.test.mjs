@@ -53,3 +53,7 @@ test("Überlappen sich Kacheln (Raster kleiner als die Breite), zählt die gemei
 	new DesignView(host, parsePlan(source), { atlas: null, dark: false });
 	assert.equal(host.querySelectorAll(".mcd-mat .mcd-r").at(2).textContent, "7");
 });
+
+test("Mehrere Kerzen in einem Block zählen einzeln", () => {
+	assert.equal(amount(plan("1,1,set,0 0 0,,red_candle[candles=3]"), "red_candle"), "3");
+});

@@ -250,7 +250,7 @@ test("Viele Blockstates mit Komma: alle Blöcke sind da, ein Hinweis nennt die e
 test("Eine unlesbare Zeile fehlt und wird als Fehler mit ihrer Zeile genannt", () => {
 	const p = one("1,1,set,0 0 0,,stone", "1,2,set,1 0 0,,glass,zu,viel,dabei", "1,3,set,2 0 0,,dirt");
 	assert.deepEqual(p.modules[0].blocks.map((b) => b.id), ["stone", "dirt"]);
-	assert.deepEqual(p.problems.map((x) => [x.level, x.where]), [["fehler", "Zeile 3"]]);
+	assert.deepEqual(p.problems, [{ level: "fehler", where: "Zeile 3", message: "10 Werte statt 7; Texte mit Komma brauchen Anführungszeichen (Zeile ausgelassen)" }]);
 });
 
 test("Verweisen Basismodule im Kreis, wird es gemeldet statt endlos gesucht", () => {

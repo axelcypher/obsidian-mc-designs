@@ -70,6 +70,8 @@ export interface FaceSpec {
 	color: string;
 	/** Textur nicht tönen (z. B. bunte Texturen) */
 	raw?: boolean;
+	/** Unterseite deckungsgleich mit der Oberseite (flache Blöcke mit durchsichtiger Textur) */
+	asTop?: boolean;
 }
 type FaceMap = Partial<Record<FaceName, FaceSpec | null>>;
 
@@ -103,7 +105,7 @@ export class MeshBuilder {
 			const nrm = new THREE.Vector3(...n).applyMatrix3(nm).normalize();
 			const pts = c.map(([x, y, z]) => this.v.set(x, y, z).applyMatrix4(m).clone());
 			const uvs = c.map(([x, y, z]) => {
-				const [px, py] = faceUV(f, x, y, z);
+				const [px, py] = faceUV(spec.asTop ? "top" : f, x, y, z);
 				const u = (r[0] + (Math.max(0, Math.min(16, px)) / 16) * size) / this.page.W;
 				const vv = 1 - (r[1] + (Math.max(0, Math.min(16, py)) / 16) * size) / this.page.H;
 				return [u, vv];
@@ -389,8 +391,8 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 				const dir = shapeP.replace("ascending_", "");
 				// Unterkante gegenüber, von dort mit 45 Grad an die obere Kante in Richtung dir; √2 streckt auf die Schräge
 				const r = new THREE.Matrix4().makeTranslation(0, 0, 1).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 4)).multiply(new THREE.Matrix4().makeScale(1, 1, Math.SQRT2)).multiply(new THREE.Matrix4().makeTranslation(0, 0, -1));
-				mb.box(blockMatrix(wx, y, z, dir, r), 0, 0, 0, 16, 1, 16, { top: spec, bottom: spec }, owner);
-			} else mb.box(blockMatrix(wx, y, z, yaw), 0, 0, 0, 16, 1, 16, { top: spec, bottom: spec }, owner);
+				mb.box(blockMatrix(wx, y, z, dir, r), 0, 0, 0, 16, 1, 16, { top: spec, bottom: { ...spec, asTop: true } }, owner);
+			} else mb.box(blockMatrix(wx, y, z, yaw), 0, 0, 0, 16, 1, 16, { top: spec, bottom: { ...spec, asTop: true } }, owner);
 			return;
 		}
 		case "wire": {
@@ -494,7 +496,7 @@ export function emitBlock(mb: MeshBuilder, b: PlacedBlock, wx: number, owner: nu
 		}
 		case "cross": {
 			const age = p.age;
-			const tex = [b.id, `${b.id}${age !== undefined ? `_stage${age}` : ""}`, `${b.id}_stage${age ?? 0}`, `${b.id}_stage_${age ?? 0}`, `${b.id}_top`, `${b.id}_bottom`];
+			const tex = [b.id, `${b.id}${age !== undefined ? `_stage${age}` : ""}`, `${b.id}_stage${age ?? 0}`, `${b.id}_stage_${age ?? 0}`, `${b.id}_top`, `${b.id}_bottom`, ...faceCandidates(b.id, {}, "north")];
 			mb.cross(blockMatrix(wx, y, z), { tex, color }, owner);
 			return;
 		}

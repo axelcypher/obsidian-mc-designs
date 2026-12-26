@@ -38,10 +38,10 @@ export function tintFor(tex: string): [number, number, number] | null {
 const WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "bamboo", "crimson", "warped"];
 
 /** Texturen, die anders heißen als das Material. */
-const OTHER_NAME: Record<string, string> = {
+const OTHER_NAME = new Map(Object.entries({
 	quartz: "quartz_block_side", smooth_quartz: "quartz_block_bottom", smooth_sandstone: "sandstone_top", smooth_red_sandstone: "red_sandstone_top",
 	magma_block: "magma", petrified_oak: "oak_planks", moss_wool: "moss_block", light_weighted: "gold_block", heavy_weighted: "iron_block",
-};
+}));
 
 /** Grundname des Materials, z. B. oak_stairs → oak_planks, stone_brick_wall → stone_bricks. */
 export function baseTexture(id: string): string {
@@ -52,7 +52,7 @@ export function baseTexture(id: string): string {
 	if (WOODS.includes(b)) b += "_planks";
 	if (/brick$/.test(b) || /tile$/.test(b)) b += "s";
 	if (b === "smooth_stone_slab") b = "smooth_stone";
-	return OTHER_NAME[b] ?? b;
+	return OTHER_NAME.get(b) ?? b;
 }
 
 const SPECIAL: Record<string, { all?: string; top?: string; side?: string; bottom?: string; front?: string; back?: string }> = {

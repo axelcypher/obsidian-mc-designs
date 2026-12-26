@@ -343,7 +343,10 @@ const isAir = (id: string) => id === "air" || id === "cave_air" || id === "void_
 /** Gegenstände je Block: Türen, hohe Pflanzen und Betten nehmen zwei Blöcke ein, doppelte Stufen sind zwei Stufen. */
 function itemsOf(b: BlockRef): number {
 	if (b.props.half === "upper" || (b.id.endsWith("_bed") && b.props.part === "head")) return 0;
-	return b.id.endsWith("_slab") && b.props.type === "double" ? 2 : 1;
+	if (b.id.endsWith("_slab")) return b.props.type === "double" ? 2 : 1;
+	// Mehrere Gegenstände in einem Block: Kerzen, Seegurken, Schildkröteneier, Schneelagen, Blütenblätter
+	const { candles, pickles, eggs, layers, flower_amount, segment_amount } = b.props;
+	return Math.max(1, num(candles ?? pickles ?? eggs ?? layers ?? flower_amount ?? segment_amount, 1));
 }
 export function materialCounts(m: Module, tiles: number): Counts {
 	const c = new Map<string, number>();
