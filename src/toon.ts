@@ -19,7 +19,7 @@ const lineOf = (msg: string) => {
 
 /** Die häufigen Meldungen der TOON-Bibliothek auf Deutsch; seltene bleiben, wie sie sind. */
 const GERMAN: [RegExp, string][] = [
-	[/^Expected (\d+) tabular row values, but got (\d+)$/, "$2 Werte statt $1; Texte mit Komma brauchen Anführungszeichen"],
+	[/^Expected (\d+) tabular row values, but got (\d+)$/, "$2 Werte statt $1; Texte mit Komma und leere Felder brauchen Anführungszeichen"],
 	[/^Expected (\d+) tabular rows, but got (\d+)$/, "$2 Zeilen statt $1, wie in [n] angegeben"],
 	[/^Expected (\d+) tabular rows, but found more$/, "mehr als $1 Zeilen, wie in [n] angegeben"],
 	[/^Expected (\d+) list(?:-form)? items, but got (\d+)$/, "$2 Einträge statt $1, wie in [n] angegeben"],
@@ -31,6 +31,10 @@ const GERMAN: [RegExp, string][] = [
 	[/^Tabs are not allowed in indentation in strict mode$/, "mit Tabs statt Leerzeichen eingerückt"],
 	[/^Indentation must be exact multiple of (\d+), but found (\d+) spaces$/, "mit $2 Leerzeichen eingerückt, erwartet ist ein Vielfaches von $1"],
 	[/^(?:Over-indented line|Indentation depth jump): .*$/, "zu weit eingerückt"],
+	[/^Invalid array length: "(.*)" .*$/, "in den eckigen Klammern steht „$1“ statt der Zahl der Zeilen"],
+	[/^Invalid escape sequence: .*$/, "unbekanntes Zeichen hinter \\ (ein \\ selbst wird als \\\\ geschrieben)"],
+	[/^Unexpected content "(.*)" between bracket segment and colon$/, "Tabellenkopf nicht lesbar ab „$1“"],
+	[/^Duplicate field name "(.*)" in field list$/, "Spalte „$1“ steht doppelt im Tabellenkopf"],
 	[/^Duplicate sibling key "(.*)"$/, "Schlüssel „$1“ steht doppelt"],
 ];
 const german = (msg: string) => {
