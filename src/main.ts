@@ -1,4 +1,4 @@
-import { App, Editor, MarkdownRenderChild, normalizePath, Plugin, PluginSettingTab, requestUrl, Setting, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
+import { App, Editor, MarkdownRenderChild, normalizePath, Plugin, PluginSettingTab, requestUrl, Setting, TAbstractFile, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import { MC_VERSION } from "./blocks";
 import { parseBlockSource, parsePlan, Plan, Problem } from "./plan";
 import { Atlas, atlasFromBytes, atlasUrls } from "./render/textures";
@@ -34,9 +34,14 @@ export default class McDesignsPlugin extends Plugin {
 			id: "insert-block",
 			name: "Codeblock mc-design einfügen",
 			editorCallback: (editor: Editor) => {
-				const cur = editor.getCursor();
-				editor.replaceRange("```mc-design\ndatei: [[]]\n```\n", cur);
-				editor.setCursor({ line: cur.line + 1, ch: 10 });
+				// Der Block braucht eigene Zeilen: Text vor und hinter der Schreibmarke rückt davor und dahinter
+				const { line, ch } = editor.getCursor();
+				const text = editor.getLine(line);
+				const before = text.slice(0, ch).trim(), after = text.slice(ch);
+				const from = { line, ch: before ? ch : 0 };
+				const to = { line, ch: ch + after.length - after.trimStart().length };
+				editor.replaceRange(`${before ? "\n" : ""}\`\`\`mc-design\ndatei: [[]]\n\`\`\`\n`, from, to);
+				editor.setCursor({ line: line + (before ? 2 : 1), ch: "datei: [[".length });
 			},
 		});
 	}
@@ -53,15 +58,16 @@ export default class McDesignsPlugin extends Plugin {
 	atlas(): Promise<Atlas | null> {
 		if (!this.settings.textures) return Promise.resolve(null);
 		if (this.atlasP) return this.atlasP;
-		this.atlasP = (async () => {
+		const loading: Promise<Atlas | null> = (async () => {
+			const version = this.settings.version;
 			const ad = this.app.vault.adapter;
 			const dir = this.atlasDir;
 			const png = `${dir}/atlas.png`, json = `${dir}/data.min.json`;
-			if ((await ad.exists(png)) && (await ad.exists(json))) return atlasFromBytes(await ad.readBinary(png), await ad.read(json));
-			const u = atlasUrls(this.settings.version);
+			if ((await ad.exists(png)) && (await ad.exists(json))) return atlasFromBytes(await ad.readBinary(png), await ad.read(json), version);
+			const u = atlasUrls(version);
 			const [a, b] = await Promise.all([requestUrl({ url: u.png }), requestUrl({ url: u.json })]);
 			const bytes = a.arrayBuffer, text = b.text;
-			const atlas = await atlasFromBytes(bytes, text);
+			const atlas = await atlasFromBytes(bytes, text, version);
 			try {
 				if (!(await ad.exists(dir))) await ad.mkdir(dir);
 				await ad.writeBinary(png, bytes);
@@ -72,9 +78,12 @@ export default class McDesignsPlugin extends Plugin {
 			return atlas;
 		})().catch((e) => {
 			console.warn("MC Designs: Texturen nicht geladen, eigene Farben", e);
+			// Beim nächsten Öffnen neu versuchen
+			if (this.atlasP === loading) this.atlasP = null;
 			return null;
 		});
-		return this.atlasP;
+		this.atlasP = loading;
+		return loading;
 	}
 
 	async clearAtlas() {
@@ -93,39 +102,57 @@ export default class McDesignsPlugin extends Plugin {
 	}
 }
 
+/** Passt die Datei zum Verweis (ganzer Pfad oder dessen Ende)? */
+const isTarget = (f: TFile, target: string) => `/${f.path}`.endsWith(`/${normalizePath(target)}`);
+
 /** Ein Codeblock `mc-design` in einer Notiz. */
 class DesignBlock extends MarkdownRenderChild {
 	private view: DesignView | null = null;
 	private file: TFile | null = null;
 	private dark = isDark();
+	/** Verweis, zu dem es noch keine Datei gibt */
+	private missing: string | null = null;
+	/** Zähler der Durchläufe: Ein älterer, der noch auf die Datei wartet, zeichnet nicht mehr */
+	private run = 0;
 
 	constructor(private plugin: McDesignsPlugin, el: HTMLElement, private source: string, private sourcePath: string) {
 		super(el);
 	}
 
 	async onload() {
-		await this.render();
-		this.registerEvent(this.plugin.app.vault.on("modify", (f) => {
+		const { vault } = this.plugin.app;
+		this.registerEvent(vault.on("modify", (f) => {
 			if (this.file && f.path === this.file.path) void this.render();
 		}));
+		const appeared = (f: TAbstractFile) => {
+			if (this.missing && f instanceof TFile && isTarget(f, this.missing)) void this.render(f);
+		};
+		this.registerEvent(vault.on("create", appeared));
+		this.registerEvent(vault.on("rename", appeared));
 		this.registerEvent(this.plugin.app.workspace.on("css-change", () => {
 			if (isDark() !== this.dark) { this.dark = isDark(); this.view?.dispose(); this.view = null; void this.render(); }
 		}));
+		await this.render();
 	}
 
 	onunload() {
+		this.run++;
 		this.view?.dispose();
 		this.view = null;
 	}
 
-	private async render() {
+	/** `created`: gerade angelegte Datei, die Obsidian über den Link vielleicht noch nicht findet. */
+	private async render(created?: TFile) {
+		const run = ++this.run;
 		const src = parseBlockSource(this.source);
 		let plan: Plan | undefined = src.plan;
 		let label = "Codeblock";
 		if (src.file !== undefined) {
-			this.file = this.plugin.resolveFile(src.file, this.sourcePath);
+			this.file = this.plugin.resolveFile(src.file, this.sourcePath) ?? created ?? null;
+			this.missing = this.file ? null : src.file;
 			if (!this.file) return this.error(src.file ? `Datei „${src.file}“ nicht gefunden. Angabe als datei: [[plan.toon]] oder Pfad im Vault.` : "datei: ist leer. Beispiel: datei: [[plan.toon]]");
 			const text = await this.plugin.app.vault.cachedRead(this.file);
+			if (run !== this.run) return;
 			plan = parsePlan(text);
 			plan.view = { ...plan.view, ...src.view };
 			plan.problems = [...src.problems, ...plan.problems];

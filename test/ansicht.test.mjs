@@ -107,12 +107,12 @@ test("Ein anderes Modul beginnt mit allen Phasen, ganzem Schnitt und ohne markie
 	assert.deepEqual([v.range("Bauphase").text(), v.range("Schnitt").text(), v.find(".mcd-stepmark").textContent], ["alle", "ganz", ""]);
 });
 
-test("Eine Bauphase aus ansicht:, die es nicht gibt, lässt Regler und Anzeige übereinstimmen", { todo: "BUG MD-17: der Regler steht ganz links, die Anzeige daneben sagt „bis 7“" }, () => {
+test("Eine Bauphase aus ansicht:, die es nicht gibt, lässt Regler und Anzeige übereinstimmen", () => {
 	const v = show(`ansicht:\n  phase: 7\n${HAUS}`);
 	assert.equal(v.range("Bauphase").input.value, "2");
 });
 
-test("kacheln am Modul ist die Vorgabe beim Öffnen, wie es das README beschreibt", { todo: "BUG MD-18: die Angabe wird gelesen, aber nirgends benutzt" }, () => {
+test("kacheln am Modul ist die Vorgabe beim Öffnen, wie es das README beschreibt", () => {
 	const v = show(`modules[1]{id,pitch_x,kacheln}:\n  haus,1,4\n${plan("1,1,set,0 0 0,,stone")}`);
 	assert.match(v.pane("Material").textContent, /für 4 Kacheln/);
 });

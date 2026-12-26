@@ -102,7 +102,7 @@ test("Wird die Datei umbenannt und dann geändert, steht die Meldung statt des a
 	assert.ok(!el.querySelector(".mcd"));
 });
 
-test("Wird die Datei erst nach dem Öffnen der Notiz angelegt, erscheint der Plan", { todo: "BUG MD-24: ein Block ohne Datei wartet auf nichts, erst das nächste Öffnen der Notiz findet sie" }, async () => {
+test("Wird die Datei erst nach dem Öffnen der Notiz angelegt, erscheint der Plan", async () => {
 	const s = await start();
 	const { el } = await showBlock(s, "datei: [[neu.toon]]");
 	await s.vault.create("neu.toon", HAUS);
@@ -122,7 +122,7 @@ test("Geschlossene Notiz: Ansicht weg, spätere Änderungen lösen nichts mehr a
 	assert.deepEqual([s.vault.handlers.length, s.app.workspace.handlers.length], [0, 0]);
 });
 
-test("Notiz geschlossen, bevor die Datei gelesen ist: nichts bleibt zurück", { todo: "BUG MD-25: der Block baut die Ansicht danach trotzdem und meldet sich an, abgemeldet wird er nie" }, async () => {
+test("Notiz geschlossen, bevor die Datei gelesen ist: nichts bleibt zurück", async () => {
 	const s = await start({ "p.toon": HAUS });
 	const el = document.createElement("div");
 	let child;
@@ -180,11 +180,11 @@ test("Der Befehl fügt in einer leeren Zeile einen Block mit leerem Verweis ein"
 	assert.equal(ed.cursor.line, 2);
 });
 
-test("Nach dem Einfügen steht die Schreibmarke zwischen den Klammern", { todo: "BUG MD-22: sie steht ein Zeichen zu weit rechts, der getippte Name landet in „[[]name]“" }, async () => {
+test("Nach dem Einfügen steht die Schreibmarke zwischen den Klammern", async () => {
 	assert.match((await insert("|")).marked(), /datei: \[\[\|\]\]/);
 });
 
-test("In einer Zeile mit Text steht der Block danach für sich und ist als Block lesbar", { todo: "BUG MD-23: er beginnt mitten in der Zeile, Obsidian erkennt ihn dort nicht" }, async () => {
+test("In einer Zeile mit Text steht der Block danach für sich und ist als Block lesbar", async () => {
 	const { text } = await insert("Unser Haus:| steht am See");
 	assert.match(text, /^```mc-design\ndatei: \[\[\]\]\n```$/m);
 	assert.match(text, /Unser Haus:/);

@@ -45,7 +45,7 @@ test("Bauteile nehmen die Textur ihres Materials", () => {
 	assert.equal(face("smooth_stone_slab", "top"), "smooth_stone");
 });
 
-test("Auch gewachstes Kupfer, Quarz, glatter Sandstein und Magmablöcke haben eine Textur", { todo: "BUG MD-28: rund 180 der 1196 Blöcke bleiben einfarbig, weil ihre Textur anders heißt als der Block" }, () => {
+test("Auch gewachstes Kupfer, Quarz, glatter Sandstein und Magmablöcke haben eine Textur", () => {
 	assert.deepEqual(["waxed_copper_block", "waxed_cut_copper_stairs", "quartz_slab", "smooth_quartz_stairs", "smooth_sandstone", "magma_block"].filter((id) => !face(id, "north")), []);
 });
 
@@ -78,10 +78,10 @@ function heading(state) {
 test("Gerade Schienen und zwei der vier Kurven liegen wie im Spiel", () => {
 	for (const [shape, dir] of [["north_south", "north"], ["east_west", "east"], ["south_east", "north"], ["north_west", "south"]]) assert.equal(heading(`rail[shape=${shape}]`), dir, shape);
 });
-test("Schienenkurven nach Südwesten und Nordosten liegen wie im Spiel", { todo: "BUG MD-11: beide sind um 180 Grad verdreht, das Gleis sieht dort unterbrochen aus" }, () => {
+test("Schienenkurven nach Südwesten und Nordosten liegen wie im Spiel", () => {
 	for (const [shape, dir] of [["south_west", "east"], ["north_east", "west"]]) assert.equal(heading(`rail[shape=${shape}]`), dir, shape);
 });
-test("Verstärker und Komparator: die Pfeilspitze der Textur zeigt zum Ausgang", { todo: "BUG MD-9: die Textur ist um 180 Grad verdreht und zeigt zum Eingang" }, () => {
+test("Verstärker und Komparator: die Pfeilspitze der Textur zeigt zum Ausgang", () => {
 	for (const id of ["repeater", "comparator"]) for (const [facing, out] of [["north", "south"], ["east", "west"], ["south", "north"], ["west", "east"]]) assert.equal(heading(`${id}[facing=${facing}]`), out, `${id} ${facing}`);
 });
 
@@ -164,7 +164,7 @@ test("Ohne Netz, mit kaputtem Bild oder ohne Schreibrecht bleibt der Plan sichtb
 	});
 });
 
-test("Ist das Netz wieder da, holt die nächste Notiz die Texturen nach", { todo: "BUG MD-29: nach einem Fehlschlag bleibt es bis zum Neustart bei eigenen Farben" }, async () => {
+test("Ist das Netz wieder da, holt die nächste Notiz die Texturen nach", async () => {
 	await quiet(async () => {
 		net.pages = {};
 		const s = await start({}, ON);
@@ -267,7 +267,7 @@ test("„Neu laden“ löscht den gespeicherten Atlas, danach kommt er frisch au
 	assert.equal(net.asked.length, 2);
 });
 
-test("Die Fußzeile nennt die Version der geladenen Texturen", { todo: "BUG MD-30: dort steht immer 26.2, auch mit Texturen einer anderen Version" }, async () => {
+test("Die Fußzeile nennt die Version der geladenen Texturen", async () => {
 	online("26.1");
 	const s = await start({}, { ...ON, version: "26.1" });
 	const { el } = await showBlock(s, HAUS);

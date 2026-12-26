@@ -38,12 +38,12 @@ Befehl „Codeblock mc-design einfügen“ legt einen leeren Verweis an.
 | --- | --- |
 | 3D | Ziehen dreht, Rad/Pinch zoomt, rechte Taste/zwei Finger verschiebt, Doppelklick setzt zurück. Mauszeiger auf einem Block zeigt Blockstate, Koordinate, Schritt und Notiz. Kompass oben rechts zeigt Norden. |
 | Ebenen | Draufsicht je Ebene y mit Kurzzeichen, Pfeil = Ausgaberichtung (Komparator/Verstärker/Beobachter: Ausgang, sonst `facing`). Große Designs: eine Ebene je Ansicht. |
-| Schritte | Alle Zeilen nach Phase. Klick markiert die Blöcke des Schritts im 3D-Modell, auch hinter anderen Blöcken. |
-| Material | Blöcke und Objekte mit Anzahl und Stacks für die gewählte Kachelzahl, Inhalte aus `set-slot`, Materialrollen. |
+| Schritte | Alle Zeilen nach Phase. Klick markiert die Blöcke des Schritts im 3D-Modell, auch hinter anderen Blöcken; bei `set-slot` den Behälter. |
+| Material | Blöcke und Objekte mit Anzahl und Stacks für die gewählte Kachelzahl (Türen und Betten zählen einmal, doppelte Stufen zweimal, sich überlappende Kacheln teilen sich ihre Blöcke), Inhalte aus `set-slot`, Materialrollen. |
 
 Bedienleiste: Modul, Kacheln (bei `pitch_x` > 0), Bauphase (bis Phase n, die aktuelle ist blau umrandet), Schnitt (bis Ebene y), Luft-Markierungen.
 
-Fehler und Hinweise stehen über den Reitern: unbekannte Blöcke, Eigenschaften oder Werte (geprüft gegen Minecraft 26.2), falsche Koordinaten, falsche Zeilenzahl in `[n]`. Ein leicht fehlerhafter Plan wird trotzdem gezeigt.
+Fehler und Hinweise stehen über den Reitern: unbekannte Blöcke, Eigenschaften oder Werte (geprüft gegen Minecraft 26.2), falsche Koordinaten, falsche Zeilenzahl in `[n]`. Ein leicht fehlerhafter Plan wird trotzdem gezeigt; eine unlesbare Tabellenzeile fehlt dann und wird mit ihrer Zeilennummer genannt.
 
 ![Ebenenplan](docs/ebenen.png)
 
@@ -70,7 +70,7 @@ entlader_ende_delta[1]{phase,seq,op,a,b,block,note}:
 
 **Koordinaten** sind lokal: x nach Osten (Kachelrichtung), +z nach Süden, y nach oben. Ganze Zahlen, „x y z“ mit Leerzeichen.
 
-**Module** (`modules`): `id`, `pitch_x` (Rastermaß in x für Kacheln, 0 = nicht kachelbar), `footprint_xyz`, `purpose`. Freiwillig: `base` (Basismodul eines Deltas), `kacheln` (Vorgabe).
+**Module** (`modules`): `id`, `pitch_x` (Rastermaß in x für Kacheln, 0 = nicht kachelbar), `footprint_xyz`, `purpose`. Freiwillig: `base` (Basismodul), `kacheln` (Kachelzahl beim Öffnen).
 
 **Schritte**: je Modul eine Tabelle `<id>_steps`, Bindestriche im Namen als `_`. Felder `phase,seq,op,a,b,block,note`, freiwillig `name` (Beschriftung im 3D-Modell).
 
@@ -78,13 +78,13 @@ entlader_ende_delta[1]{phase,seq,op,a,b,block,note}:
 | --- | --- | --- | --- |
 | `set` | Position | – | Blockstate |
 | `fill` | Ecke | Gegenecke | Blockstate (höchstens 200 000 Blöcke) |
-| `set-slot` | Position eines Behälters | – | Inhalt als Text (z. B. Filter-Items) |
+| `set-slot` | Position eines Behälters | – | Inhalt als Text (z. B. Filter-Items); mehrere Zeilen für einen Behälter ergänzen sich |
 | `run` | – | – | Befehl, nur in der Schrittliste |
 | `entity` | Position (Kommazahlen erlaubt; ganz = Blockmitte) | – | Objekt, z. B. `hopper_minecart`, `item_frame`, `armor_stand` |
 
 **Blockstates** wie in Minecraft, Eigenschaften mit `;` oder `,` getrennt, `minecraft:` darf fehlen: `hopper[facing=north;enabled=true]` wird als `hopper[facing=north,enabled=true]` angezeigt. `air` markiert Stellen, die frei bleiben müssen.
 
-**Delta**: Eine Tabelle `<id>_delta` übernimmt das Basismodul (`base`) und ersetzt dessen Zeilen mit gleicher `phase.seq`; neue Paare kommen dazu. Fehlt `base`, sucht das Plugin den Namen eines Moduls in `purpose` und meldet einen Hinweis.
+**Delta**: Ein Modul mit `base` übernimmt die Schritte des Basismoduls und ersetzt dessen Zeilen mit gleicher `phase.seq`; neue Paare kommen dazu. Die Tabelle heißt `<id>_delta` oder `<id>_steps`; die Basis darf selbst ein Delta sein. Fehlt `base` bei einer Tabelle `<id>_delta`, sucht das Plugin den Namen eines Moduls in `purpose` und meldet einen Hinweis.
 
 **Reihenfolge**: Spätere Schritte überschreiben frühere an derselben Stelle (sortiert nach `phase`, dann `seq`).
 

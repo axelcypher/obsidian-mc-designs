@@ -57,7 +57,7 @@ test("Geschlossene Türen und Falltüren, offene Falltüren", () => {
 });
 
 for (const [hinge, turn] of [["left", { north: "east", east: "south", south: "west", west: "north" }], ["right", { north: "west", west: "south", south: "east", east: "north" }]]) {
-	test(`Offene Türen mit hinge=${hinge} stehen an der Seite des Scharniers`, { todo: "BUG MD-8: links und rechts sind vertauscht, das Türblatt steht auf der falschen Seite" }, () => {
+	test(`Offene Türen mit hinge=${hinge} stehen an der Seite des Scharniers`, () => {
 		for (const facing of Object.keys(SIDE)) assert.equal(whole(`oak_door[facing=${facing},half=lower,hinge=${hinge},open=true]`), SIDE[turn[facing]], facing);
 	});
 }
@@ -92,7 +92,7 @@ test("Hebel an Wand und Decke: aus und an wie im Spiel", () => {
 		assert.ok(handle(`lever[face=ceiling,facing=${facing},powered=true]`)[facing], facing);
 	}
 });
-test("Hebel am Boden: eingeschaltet zeigt der Griff in Blickrichtung", { todo: "BUG MD-27: aus und an sind vertauscht" }, () => {
+test("Hebel am Boden: eingeschaltet zeigt der Griff in Blickrichtung", () => {
 	for (const facing of ["north", "east", "south", "west"]) {
 		assert.ok(handle(`lever[face=floor,facing=${facing},powered=true]`)[facing], facing);
 		assert.ok(!handle(`lever[face=floor,facing=${facing},powered=false]`)[facing], facing);
@@ -142,13 +142,13 @@ test("Komparator: zwei Fackeln am Eingang, eine am Ausgang", () => {
 	assert.deepEqual(where("comparator[facing=south,mode=compare]", 2), ["hinten", "hinten", "vorn"]);
 	assert.deepEqual(where("comparator[facing=west,mode=compare]", 0), ["hinten", "vorn", "vorn"]);
 });
-test("Verstärker: feste Fackel am Ausgang, die zweite rückt mit der Verzögerung zum Eingang", { todo: "BUG MD-9: die feste Fackel steht am Eingang, der Verstärker sieht verkehrt herum aus" }, () => {
+test("Verstärker: feste Fackel am Ausgang, die zweite rückt mit der Verzögerung zum Eingang", () => {
 	assert.deepEqual(torches("repeater[facing=north,delay=1]"), ["7 2 12 → 9 7 14", "7 2 8 → 9 7 10"]);
 	assert.deepEqual(torches("repeater[facing=north,delay=4]"), ["7 2 12 → 9 7 14", "7 2 2 → 9 7 4"]);
 	assert.deepEqual(torches("repeater[facing=east,delay=1]"), ["2 2 7 → 4 7 9", "6 2 7 → 8 7 9"]);
 });
 
-test("Ansteigende Schienen führen in ihrem Block vom Boden an die obere Kante", { todo: "BUG MD-10: sie führen nach unten in den Boden statt nach oben" }, () => {
+test("Ansteigende Schienen führen in ihrem Block vom Boden an die obere Kante", () => {
 	for (const [dir, axis, high] of [["east", 0, 16], ["west", 0, 0], ["south", 2, 16], ["north", 2, 0]]) {
 		const points = block(`rail[shape=ascending_${dir}]`).parts.flat();
 		const at = (edge) => points.filter((p) => Math.abs(p[axis] - edge) < 1.5).map((p) => p[1]);
